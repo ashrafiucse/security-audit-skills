@@ -1,0 +1,14 @@
+{{ define "moderation.html" }}
+<!doctype html>
+<html>
+<head><title>Moderation queue</title></head>
+<body>
+<h1>Review moderation</h1>
+<table>
+  {{ range .Reviews }}
+  <tr><td>{{ .Author }}</td><td>{{ .Body }}</td></tr>
+  {{ end }}
+</table>
+</body>
+</html>
+{{ end }}

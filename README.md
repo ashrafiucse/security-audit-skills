@@ -39,6 +39,7 @@ Give it any project (any language, any stack) and it will:
 | `dotnet-security` | ASP.NET Core/.NET: Razor `Html.Raw`/Blazor MarkupString XSS, EF Core `FromSqlRaw`/Dapper/ADO SQLi, BinaryFormatter/TypeNameHandling deserialization, hardcoded machineKey → ViewState RCE, `[AllowAnonymous]` census, antiforgery, CORS, open redirect |
 | `rails-security` | Rails: interpolated `where`, `permit!`, `raw`/`html_safe`, CSRF skips, `send_file` traversal, `secret_key_base` |
 | `spring-security` | Spring: JPQL concat, MyBatis `${}`, `th:utext`, CSRF/`permitAll`, Actuator over-exposure, Jackson defaultTyping |
+| `go-security` | Go web apps (Gin/Echo/chi/net/http): html/template escape-bypass casts (`template.HTML`/`JS`/`URL`), text/template rendered as HTML, Sprintf-built SQL into `db.Query`/GORM `Raw`, `sh -c` exec wrapping, `filepath.Join` traversal, SSRF via user URLs, `InsecureSkipVerify`, middleware-chain authz gaps, `jwt.Parse` without `ValidMethods`, gorilla/sessions weak keys, math/rand tokens, user filenames to disk |
 | `data-exposure` | PII handling, secrets in logs, over-returning APIs, git history |
 | `cve-research` | Live CVE research for the project's exact stack + versioned vuln knowledge base |
 

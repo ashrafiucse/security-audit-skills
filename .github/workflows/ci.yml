@@ -58,12 +58,13 @@ jobs:
           printf '%s\n' "$out6"
           grep -q 'spring-prod-pass-2026' <<<"$out6"
 
-      - name: OSV end-to-end (live API)
+      - name: OSV + EPSS end-to-end (live APIs)
         run: |
           out=$(python3 skills/dependency-vulns/scripts/osv_scan.py evals/fixtures/node-vuln-app)
           printf '%s\n' "$out"
           grep -q 'npm:lodash' <<<"$out"
           grep -q 'fixed in' <<<"$out"
+          grep -q ' (percentile ' <<<"$out"
 
       - name: Workflow YAML validity
         run: |
@@ -78,6 +79,9 @@ jobs:
 
       - name: Vuln-db entry rot guard (frontmatter, cross-refs, Detection grep sanity)
         run: python3 scripts/selftest_entries.py
+
+      - name: Detection-pattern mutation testing (spacing/case/suffix/quote mutants must stay caught)
+        run: python3 scripts/mutation_test.py
 
       - name: Eval scorer self-test (sample audit scores as designed)
         run: |
