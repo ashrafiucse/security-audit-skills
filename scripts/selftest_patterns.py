@@ -531,6 +531,19 @@ RULES = [
     ("gaps4-xss-triage-dompurify",
      r"innerHTML",
      "gaps4-vuln-app/triage-gaps4.js", "DOMPurify.sanitize"),
+    # --- gaps4 drill round 2 (2026-12-14): template-engine raw forms + URL-scheme sinks ---
+    ("gaps4-xss-triple-stache",
+     r"\{\{\{",
+     "gaps4-vuln-app/views/comment.hbs", "{{{ comment.body }}}"),
+    ("gaps4-xss-pug-unescaped",
+     r"!\{",
+     "gaps4-vuln-app/views/page.pug", "div.content!{userComment}"),
+    ("gaps4-xss-ng-bind-html",
+     r"ng-bind-html",
+     "gaps4-vuln-app/views/profile.tpl.html", "ng-bind-html=\"user.bio\""),
+    ("gaps4-xss-user-bound-href",
+     r"(href|src|action)\s*=\s*[\"']?\s*(\{\{|\$\{|req\.|user[A-Z]|profile|comment|link)",
+     "gaps4-vuln-app/views/comment.hbs", "href=\"{{ user.website }}\""),
     # --- android-code-security (android-code-security-vuln-app) ---
     ("android-prefs-token",
      r"getSharedPreferences\(",
@@ -773,6 +786,20 @@ RULES = [
     ("llm-agent-bypass-permissions",
      r"(?i)bypassPermissions|dangerously-skip-permissions",
      "llm-vuln-app/agent_exec.py", '"bypassPermissions": True'),
+    # --- dependency-vulns: Hex mix.exs source-manifest census (coverage-audit 2026-12-14) ---
+    ("dep-mix-exs-deps-parseable",
+     r"\{:[\w.\-]+,\s*\"[^\"]+\"",
+     "dep-manifests/mix.exs", '{:phoenix, "~> 1.6"}'),
+    ("dep-mix-exs-nolock-deps-parseable",
+     r"\{:[\w.\-]+,\s*\"[^\"]+\"",
+     "dep-manifests/elixir-nolock/mix.exs", '{:poison, ">= 0.0.0"}'),
+    # --- dependency-vulns: Cargo source replacement + alt-registry deps (Step 2.5) ---
+    ("cargo-source-replacement",
+     r"replace-with|\[source",
+     "supply-chain-vuln/.cargo/config.toml", 'replace-with = "corp-mirror"'),
+    ("cargo-alt-registry-dep",
+     r"git =\s*\"|registry =\s*\"",
+     "supply-chain-vuln/Cargo.toml", 'git = "https://github.com/example-fake/serde-fork"'),
 ]
 
 # Raw-vulnerable-form patterns that must have ZERO hits in the safe counter-example files.
@@ -1053,6 +1080,19 @@ MUST_NOT_MATCH = [
     ("gaps4-spawn-shell-safe",
      r"shell:\s*true",
      "gaps4-vuln-app/safe-gaps4.js"),
+    # --- gaps4 drill round 2 safe counterparts (template engines + URL bindings) ---
+    ("gaps4-triple-stache-safe",
+     r"\{\{\{",
+     "gaps4-vuln-app/views/safe-comment.hbs"),
+    ("gaps4-pug-unescaped-safe",
+     r"!\{",
+     "gaps4-vuln-app/views/safe-page.pug"),
+    ("gaps4-ng-bind-html-safe",
+     r"ng-bind-html",
+     "gaps4-vuln-app/views/safe-profile.tpl.html"),
+    ("gaps4-user-bound-href-safe",
+     r"(href|src|action)\s*=\s*[\"']?\s*(\{\{|\$\{|req\.|user[A-Z]|profile|comment|link)",
+     "gaps4-vuln-app/views/safe-comment.hbs"),
     # --- android-code-security safe counter-examples (SafeExamples.kt / SafeLegacyExamples.java) ---
     ("android-prefs-safe",
      r"getSharedPreferences\(",
@@ -1198,6 +1238,13 @@ MUST_NOT_MATCH = [
     ("crypto-curve-safe",
      r"SECP192R1|SECP224R1|SECT163K1|SECT163R2|secp192k1|prime192v1",
      "crypto-vuln-app/safe_keygen.py"),
+    # --- dependency-vulns: Cargo trust-root-bypass safe counterparts (Step 2.5) ---
+    ("cargo-source-replacement-safe",
+     r"replace-with|\[source",
+     "supply-chain-vuln/.cargo/safe-config.toml"),
+    ("cargo-alt-registry-dep-safe",
+     r"git =\s*\"|registry =\s*\"",
+     "supply-chain-vuln/safe-cargo.toml"),
 ]
 
 # Multi-line rules: matched against the WHOLE FILE (python re, [\s\S] spans lines) —

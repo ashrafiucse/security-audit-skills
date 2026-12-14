@@ -32,10 +32,11 @@ Check and report:
 
 ```bash
 rg --files -g 'package.json' -g 'pyproject.toml' -g 'Cargo.toml' -g 'go.mod' \
-   -g 'Gemfile' -g 'composer.json' -g 'pom.xml' | head
+   -g 'Gemfile' -g 'composer.json' -g 'pom.xml' -g 'mix.exs' | head
 ```
 
 - **No lockfile** for an existing manifest (e.g. `package.json` without `package-lock.json`) → HIGH: builds are non-reproducible, a malicious/patched transitive dep can slip in silently.
+- **Elixir `mix.exs` without `mix.lock`** → the no-lockfile HIGH above. The `deps do` block's tuples (`{:phoenix, "~> 1.6"}`) enumerate dep names + version specs, but specs are RANGES — report the names and loose specs for the census, never fake exact-version OSV queries. `osv_scan.py` emits this as a `[HYGIENE]` finding with the parsed dep list; when `mix.lock` exists, exact versions come from the lock.
 - **`latest` / `*` / caret-wide ranges in prod manifests** → MEDIUM: pin via lockfile at minimum.
 - **Direct git URLs / tarball URLs** instead of registry versions → HIGH (unpinned supply chain).
 - **Install scripts risk**: `postinstall` hooks in npm projects — list which deps have them if `package.json` shows lifecycle scripts.
@@ -58,6 +59,11 @@ With network: a `npm view` that SUCCEEDS for an internal name = **CRITICAL** (re
     rg -n -- "--require-hashes" requirements*.txt   # no hit + pip ecosystem → MEDIUM: integrity not enforced
     ```
   - **NOT verified even with lockfile**: Composer, Maven, Gem, Conan, CocoaPods, R → informational note: content integrity rests on registry TLS + review alone; prefer private verified mirrors / sigstore-style signing where available.
+- **Cargo source replacement & alt-registry deps (trust-root bypass)**: `.cargo/config.toml` source replacement (`[source.crates-io]` `replace-with = …`, `[source.<name>]` `registry = …`) and `Cargo.toml` git/path/registry deps route packages AROUND the crates.io trust root. The ToB matrix's "Cargo verified iff lockfile" holds ONLY for crates.io-checksummed deps — for an alt-registry or git dep the lockfile pins whatever the replacement source served, so the SOURCE becomes the trust root. Finding: **MEDIUM** (registry trust review: who operates it, TLS, index integrity); **HIGH** if the replacement target is a plain-HTTP/unverified source.
+  ```bash
+  rg -n 'replace-with|\[source' .cargo/config.toml     # source replacement: crates.io trust root bypassed
+  rg -n 'git =\s*"|registry =\s*"' Cargo.toml          # git/registry deps (not crates.io-checksummed)
+  ```
 - **Registry-signature verification**: only Go verifies by default; npm/Bundler/Maven/NuGet/Gradle support it with configuration — absence of verify config in CI install steps → MEDIUM note (same ToB matrix).
 
 ## Step 2.7 — Beyond CVEs: dead, dangerous, and vendored packages
