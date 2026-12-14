@@ -85,8 +85,9 @@ user reports a miss or a FALSE POSITIVE (issue templates)
 The loop above fires when something was MISSED. Recall maximization also needs
 proactive intake of real-world scenarios. Sources and the conversion decision
 live in `skills/cve-research/references/real-world-sources.md`; the automated
-feeds (KEV, NVD digest, 0-days, Metasploit, community semgrep rules) open
-labeled triage issues on schedule. Per scenario, decide: covered → close;
+feeds (KEV, NVD digest, 0-days, Metasploit, community semgrep rules,
+CodeQL security queries) open labeled triage issues on schedule. Per
+scenario, decide: covered → close;
 repo-detectable → pattern (2-file micro-fixture test) + plant + safe
 counterpart + selftest rule + ledger row; runtime-only → notable-incidents.
 Weekly cadence, ~20 min manual sweep + triage queue. Every conversion still

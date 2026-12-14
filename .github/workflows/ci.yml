@@ -76,6 +76,9 @@ jobs:
       - name: Detection-pattern self-test (planted lines must match)
         run: python3 scripts/selftest_patterns.py
 
+      - name: Vuln-db entry rot guard (frontmatter, cross-refs, Detection grep sanity)
+        run: python3 scripts/selftest_entries.py
+
       - name: Eval scorer self-test (sample audit scores as designed)
         run: |
           out=$(python3 scripts/score_audit.py evals/samples/sample-audit-node2.md evals/fixtures/node-vuln-app-2 \

@@ -1,0 +1,10 @@
+# Safe counterpart: every dep resolves from crates.io (crates.io-checksummed),
+# so the "Cargo verified iff lockfile" trust model is intact.
+[package]
+name = "supply-chain-vuln-fixture-safe"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = "1.0"
+tokio = { version = "1.0", features = ["full"] }

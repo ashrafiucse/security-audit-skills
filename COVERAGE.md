@@ -37,7 +37,8 @@ anything from "Help wanted" — each item maps to a concrete contribution patter
 | Ecosystem | Parser | Notes |
 |---|---|---|
 | npm (all 3 lockfiles), pip (3), Bundler, Cargo, Composer, Go, Maven, NuGet, Pub, Gradle, Swift (SPM), Conan, Hex (mix.lock) | ✅ | heuristic parsers |
-| Hex (mix.exs/lock), Cargo alt registries | ❌ | help wanted |
+| Hex mix.exs (source manifest) | ✅ | census + lockfile-absent hygiene, NOT exact-version OSV: `mix.exs` without `mix.lock` → dep names + loose specs parsed from the deps do-block (`[HYGIENE]` finding, HIGH — same no-lockfile rule); with `mix.lock` present, exact versions come from the lock |
+| Cargo alt registries / source replacement | ✅ | detection, not parsing: `.cargo/config.toml` `replace-with` + `Cargo.toml` git/registry deps bypass crates.io checksums → Step 2.5 trust-root-bypass finding (MEDIUM; HIGH for plain-HTTP/unverified source) — ToB "Cargo verified iff lockfile" holds only for crates.io-checksummed deps |
 
 ## Help wanted (priority order)
 

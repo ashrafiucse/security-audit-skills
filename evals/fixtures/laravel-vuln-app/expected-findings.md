@@ -42,3 +42,4 @@
 - `SafeLeadController.php:10,13` — `ComposeEmailRequest` FormRequest + `$request->validated()` (no `->all()`)
 - `SafeProcessEmailBlast.php:10,13-19` — atomic `BlastQuota::consumeForTenant` + verified-only + `->limit(500)`; the `::query()->get()` adjacency pattern does not hit the chained form
 - `deploy/safe-deploy.sh:8` — `pennant:purge` present (the deploy.sh absence is the row-21 finding)
+- `resources/views/course-edit/reviews/index.blade.php:8` — `href="{{ route('admin.reviews.view', $review) }}"` fires the URL-scheme-sink CENSUS grep (2026-12-14 drill) but is safe: the `route()` helper builds a named-route URL, the value is not raw user input. Pre-documented near-miss for the census; falsifier = "framework URL helper, not a raw binding"

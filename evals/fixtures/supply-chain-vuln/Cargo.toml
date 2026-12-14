@@ -1,0 +1,8 @@
+[package]
+name = "supply-chain-vuln-fixture"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = { git = "https://github.com/example-fake/serde-fork" }
+cool-lib = { version = "1.0", registry = "alt-registry" }

@@ -1,0 +1,150 @@
+name: Weekly CodeQL security-query watch (github/codeql)
+
+# Stateless: lists Security query files (.ql/.qll/.qhelp) ADDED or MODIFIED
+# under <lang>/ql/src/Security in github/codeql in the last 7 days, grouped by
+# language, deduped against open codeql-labeled issues. Opens ONE digest
+# issue. CodeQL Security queries are real-world detection logic (sources,
+# sinks, CWE) — each new/changed query is a candidate conversion into a skill
+# pattern + fixture (MAINTENANCE.md §3.1); this automates the GitHub Security
+# Lab sweep row in real-world-sources.md.
+# Shape (VERIFIED 2026-12-14 via contents + commits APIs): <lang>/ql/src/Security
+# exists for java and cpp (queries under Security/CWE/), javascript, python,
+# and go (queries directly under Security/); csharp/ruby/swift/rust have NO
+# such dir (csharp uses "Security Features"). Guards check one dir of each
+# shape and fail LOUDLY on reorganization; the commit-list calls are NOT
+# `|| true` so API failure fails the run instead of silently opening an
+# empty digest. Never commits.
+# Rate-limit budget (VERIFIED 2026-12-14): 2 tree guards + 5 commit lists
+# (per_page=15) + at most 75 deduped commit-detail calls + 1 issue list ≈ 83
+# gh api calls per run — inside GITHUB_TOKEN's 1,000 req/h Actions limit.
+# The workflow must run authenticated (GH_TOKEN): unauthenticated
+# api.github.com is 60 req/h and would not fit. Smoke-verified locally
+# 2026-12-14: 7-day window → 3 real query-change items, 30-day → 40.
+
+on:
+  schedule:
+    - cron: "0 7 * * 3" # Wednesdays 07:00 UTC (offset from the Mon/Tue watchers)
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  codeql-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find new/changed Security queries
+        id: queries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SINCE=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          # guard: fail loudly if the Security query tree moved (both shapes:
+          # flat python/.../Security and nested java/.../Security/CWE)
+          gh api "repos/github/codeql/contents/python/ql/src/Security" --jq 'length' >/dev/null
+          gh api "repos/github/codeql/contents/java/ql/src/Security/CWE" --jq 'length' >/dev/null
+          for lang in java javascript python go cpp; do
+            gh api "repos/github/codeql/commits?path=$lang/ql/src/Security&since=$SINCE&per_page=15" \
+              --jq '.[].sha' > "/tmp/shas-$lang.txt"
+          done
+          python3 - <<'EOF'
+          import json, subprocess
+
+          reported = ""
+          try:
+              reported = subprocess.run(
+                  ["gh", "issue", "list", "--label", "codeql", "--state", "open",
+                   "--json", "body", "-L", "50"],
+                  capture_output=True, text=True, check=True).stdout
+          except subprocess.CalledProcessError:
+              pass
+
+          langs = ["java", "javascript", "python", "go", "cpp"]
+          shas_by_lang = {}
+          for lang in langs:
+              shas_by_lang[lang] = open(f"/tmp/shas-{lang}.txt").read().split()
+
+          details, failed = {}, 0
+          for lang in langs:
+              for sha in shas_by_lang[lang]:
+                  if sha in details:
+                      continue
+                  try:
+                      details[sha] = subprocess.run(
+                          ["gh", "api", f"repos/github/codeql/commits/{sha}"],
+                          capture_output=True, text=True, check=True, timeout=30).stdout
+                  except subprocess.CalledProcessError:
+                      details[sha] = None
+                      failed += 1
+
+          if sum(len(v) for v in shas_by_lang.values()) and not any(details.values()):
+              raise SystemExit("commits listed but every detail fetch failed — FAIL LOUDLY")
+
+          seen, by_lang = set(), {}
+          for lang in langs:
+              prefix = f"{lang}/ql/src/Security/"
+              for sha in shas_by_lang[lang]:
+                  raw = details.get(sha)
+                  if not raw:
+                      continue
+                  d = json.loads(raw)
+                  msg = (d.get("commit", {}).get("message") or "").split("\n")[0]
+                  for f in d.get("files", []):
+                      fn = f.get("filename", "")
+                      ext = fn.rsplit(".", 1)[-1] if "." in fn else ""
+                      if (f.get("status") not in ("added", "modified")
+                              or not fn.startswith(prefix)
+                              or ext not in ("ql", "qll", "qhelp")
+                              or "/test" in fn):
+                          continue
+                      if fn in seen or fn in reported:
+                          continue
+                      seen.add(fn)
+                      link = f"https://github.com/github/codeql/commit/{sha}"
+                      by_lang.setdefault(lang, []).append(f"- `{fn}` — {msg} — {link}")
+
+          body = []
+          for lang in sorted(by_lang, key=lambda k: -len(by_lang[k])):
+              body.append(f"### {lang} ({len(by_lang[lang])})")
+              body.extend(sorted(by_lang[lang]))
+              body.append("")
+          open("/tmp/new.txt", "w").write("\n".join(body))
+          open("/tmp/count.txt", "w").write(str(len(seen)))
+          EOF
+          # guard: expected-count check — digest lines must match extracted count
+          if [ "$(cat /tmp/count.txt)" != "$(grep -c '^- ' /tmp/new.txt || true)" ]; then
+            echo "digest line count != extracted count — FAIL LOUDLY"
+            exit 1
+          fi
+          echo "new=$(cat /tmp/count.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Open digest issue for new/changed Security queries
+        if: steps.queries.outputs.new != '' && steps.queries.outputs.new != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_COUNT: ${{ steps.queries.outputs.new }}
+        run: |
+          {
+            echo "👀 cc @ashrafiucse — weekly CodeQL Security-query digest ($NEW_COUNT changed)."
+            echo "(bot-created issues don't trigger workflows — this mention IS the notification)"
+            echo
+            echo "New/modified Security queries in github/codeql: $NEW_COUNT"
+            echo
+            cat /tmp/new.txt
+            echo
+            echo "Triage per MAINTENANCE.md §3.1 (real-world intake): for each query that maps"
+            echo "to a stack the skills cover — open the query, read its sources/sinks and alert"
+            echo "message, and decide: (a) skill already detects it → note as covered, close;"
+            echo "(b) novel scenario → convert: pattern (tested on a 2-file micro-fixture)"
+            echo "+ fixture plant + safe counterpart + selftest rule + MISSES row;"
+            echo "(c) product-only/not repo-detectable → close as live-only."
+            echo "Batch-close the rest with a one-line triage log."
+          } > /tmp/issue-body.md
+          gh label create codeql 2>/dev/null || true
+          gh label create triage 2>/dev/null || true
+          gh issue create \
+            --title "CodeQL query watch: $NEW_COUNT new/changed Security queries" \
+            --body-file /tmp/issue-body.md \
+            --label codeql --label triage

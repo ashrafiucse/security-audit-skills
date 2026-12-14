@@ -1,0 +1,5 @@
+[source.crates-io]
+replace-with = "corp-mirror"
+
+[source.corp-mirror]
+registry = "http://cargo-mirror.internal.example-fake.com/git/index"

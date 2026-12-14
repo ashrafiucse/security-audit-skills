@@ -20,6 +20,12 @@ Supported manifests:
   dart:     pubspec.lock
   elixir:   mix.lock
 
+`mix.exs` (Elixir SOURCE manifest) is not a version-pair source: when present
+WITHOUT a sibling mix.lock, the scan emits a lockfile-absent hygiene finding
+listing the dep names + version specs parsed from the deps do-block. Specs are
+ranges, never exact versions - they are NOT sent to OSV (exact versions
+require mix.lock).
+
 Heuristic parsers - some exotic manifest formats may be missed; always also
 review `dependency-vulns/SKILL.md` Step 2 (manifest hygiene).
 """
@@ -216,6 +222,17 @@ def parse_mix_lock(path):
     return pairs_ecosystem(out, "Hex")
 
 
+def parse_mix_exs(path):
+    # SOURCE manifest (not a lockfile): deps do-block tuples {:name, "spec"}.
+    # Specs are ranges (~>, >=), not exact versions - used ONLY for the
+    # lockfile-absent hygiene finding, never for OSV queries. Regex on Elixir
+    # source; fails soft (empty list) on odd shapes.
+    m = re.search(r"\bdeps\s+do\b(.*?)\bend\b", read_text(path), re.S)
+    if not m:
+        return []
+    return re.findall(r"\{:([\w.\-]+),\s*\"([^\"]+)\"", m.group(1))
+
+
 def parse_packages_config(path):
     text = read_text(path)
     out = {(i, v) for i, v in re.findall(r'<package\s+id="([^"]+)"\s+version="([^"]+)"', text)}
@@ -300,12 +317,28 @@ def query_osv(packages):
     return results
 
 
+def print_hygiene(hygiene):
+    for rel, deps in hygiene:
+        dep_list = ", ".join(f'{n} "{v}"' for n, v in deps) \
+            or "(none parsed - review mix.exs manually)"
+        print(f"[HYGIENE] {rel}: mix.exs without mix.lock - "
+              f"no exact versions, no OSV queries")
+        print("      HIGH: no lockfile (non-reproducible builds, transitive-swap "
+              "risk) - generate one: mix deps.get")
+        print(f"      deps (names + specs, NOT exact versions): {dep_list}")
+
+
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "."
     packages, manifests = set(), []
+    mix_exs, mix_lock_dirs = [], set()
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        if "mix.lock" in filenames:
+            mix_lock_dirs.add(dirpath)
         for fname in filenames:
+            if fname == "mix.exs":
+                mix_exs.append(os.path.join(dirpath, fname))
             if fname in MANIFEST_NAMES:
                 path = os.path.join(dirpath, fname)
                 try:
@@ -317,11 +350,30 @@ def main():
                     manifests.append(os.path.relpath(path, root))
                     packages.update(found)
 
+    # Hex source-manifest hygiene: mix.exs present WITHOUT a sibling mix.lock
+    # (exact versions come from the lock, so mix.exs alone never yields pairs).
+    hygiene = []
+    for path in mix_exs:
+        if os.path.dirname(path) in mix_lock_dirs:
+            continue
+        try:
+            deps = parse_mix_exs(path)
+        except Exception as exc:
+            print(f"[!] mix.exs parse error {path}: {exc}", file=sys.stderr)
+            deps = []
+        hygiene.append((os.path.relpath(path, root), deps))
+
     if not packages:
-        print("No dependency manifests found (or none parseable).")
+        if hygiene:
+            print_hygiene(hygiene)
+        else:
+            print("No dependency manifests found (or none parseable).")
         return
 
     print(f"Scanned {len(manifests)} manifest(s), {len(packages)} unique package@version pairs.\n")
+    if hygiene:
+        print_hygiene(hygiene)
+        print()
     results = query_osn = query_osv(sorted(packages))
 
     total = 0
