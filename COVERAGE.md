@@ -31,6 +31,7 @@ anything from "Help wanted" — each item maps to a concrete contribution patter
 | ASP.NET / .NET | good | `dotnet-security`: Html.Raw/Blazor MarkupString XSS census, FromSqlRaw/Dapper/ADO SQLi (with the `FromSqlInterpolated` safe-API near-miss), BinaryFormatter/TypeNameHandling/machineKey→ViewState pack, `[AllowAnonymous]` census, Telerik CVE-2019-18935 via vuln-db; fixture `dotnet-vuln-app` |
 | Rails/Ruby | good | `rails-security`: interpolated where, permit!, CSRF skips, secret_key_base |
 | Spring/Java | good | `spring-security`: JPQL/MyBatis `${}`, th:utext, actuator, SecurityConfig |
+| **Go (Gin/Echo/chi/net/http)** | good (first release) | `go-security`: html/template escape-bypass casts + text/template-to-HTML, Sprintf/`Raw` SQLi, `sh -c` exec, tainted `filepath.Join` traversal, SSRF + `InsecureSkipVerify`, group-middleware authz census, `jwt.Parse` without `ValidMethods`, gorilla/sessions keys+flags, math/rand tokens, reflect dispatch — measured by `go-vuln-app` (16 rows, safe twins in 4 `safe_*.go` files; **fresh-context blind round 16/16 recall, 16/16 precision, 0 phantoms**) |
 
 ## By language/manifest (dependency parser)
 

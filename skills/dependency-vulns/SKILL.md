@@ -9,10 +9,10 @@ license: MIT
 ## Step 1 — Automated scan (needs network)
 
 ```bash
-python3 scripts/osv_scan.py <project_root>
+python3 scripts/osv_scan.py <project_root> [--no-epss]
 ```
 
-Stdlib-only Python; parses lockfiles → queries the OSV.dev batch API → prints per-finding: advisory ID, aliases (CVEs), severity, and fixed versions. Read the script's header for supported manifests.
+Stdlib-only Python; parses lockfiles → queries the OSV.dev batch API → prints per-finding: advisory ID, aliases (CVEs), severity, and fixed versions, then batch-queries live EPSS scores (api.first.org, free, no key) for every distinct CVE in the report and prints the modeled exploitation probability per finding (`EPSS x.xxx% (percentile y.y)`). `--no-epss` skips the EPSS stage for offline/CI use; fail-soft either way — an EPSS outage prints at most one `[EPSS unavailable - offline?]` note and never changes the exit code. Read the script's header for supported manifests.
 
 Interpretation rules:
 - A finding is **CRITICAL** if the advisory lists a fix AND the vulnerable code path is plausibly reachable from the app's usage (check `require`/`import` sites), or if it's on the CISA KEV list.
@@ -96,11 +96,13 @@ Common products: `python`, `nodejs`, `php`, `ruby`, `go`, `laravel`, `django`, `
 
 Group findings: (a) fix available + reachable → do now; (b) fix available → next patch window; (c) no fix → mitigation notes (config workaround, feature flag off, WAF rule, virtual patching).
 
+- **Urgency triangulation** (what to fix first): CISA KEV (on the catalog = observed exploitation NOW) > EPSS percentile >90th (modeled probability of exploitation within ~30 days; `osv_scan.py` prints it per CVE) > CVSS (impact only, no exploitation signal). Honest caveat: EPSS is probabilistic (predicts), KEV is observed (already happening) — a high-CVSS/low-EPSS finding still gets fixed, just not at 3am.
+
 For each finding give: `package@installed_version`, advisory ID + CVE aliases, severity, fixed-in version, and the exact upgrade command for the package manager in use (`npm install x@^y`, `pip install -U x==y`, etc.).
 
 ## Notes
 
-- If there's no network, skip Step 1, do Steps 2–3, and say so in the report.
+- If there's no network, skip Step 1, do Steps 2–3, and say so in the report. The EPSS stage degrades on its own — at most one `[EPSS unavailable - offline?]` line, exit code unchanged.
 - If OSV returns errors for one ecosystem, continue with the others — don't abort the whole scan.
 - **Optional bridge:** if `osv-scanner`/`npm audit`/`pip-audit` is installed (probe: `../security-audit/scripts/probe_tools.sh`), run it and merge results with the OSV API output — dedupe on `package@version` + advisory ID.
 - Language-version vulnerabilities (e.g. outdated Python/OpenSSL) are out of scope here; note runtime versions in the report's Stack section if obviously EOL.
