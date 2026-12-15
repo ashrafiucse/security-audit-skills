@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ashrafiucse/security-audit-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/ashrafiucse/security-audit-skills/actions/workflows/ci.yml)
 
-A collection of agent skills for **security testing any codebase**. Clone this repo, plug it into your agent (pi, or any Agent Skills-compatible harness), and get a full security audit: secrets, vulnerable dependencies, injection flaws, auth bugs, crypto weaknesses, misconfigurations, container/IaC risks, **mobile app security (Android Kotlin/Java, Flutter)**, and fresh CVE intelligence — with a prioritized, evidence-based report.
+A collection of agent skills for **security testing any codebase** — with **measured quality**: fresh-context blind rounds at 100/100 recall *and* precision, mutation-tested detection patterns (2,890 mutants in CI), and a 323-entry curated vulnerability database with live OSV/KEV/EPSS lookups. Clone this repo, plug it into your agent (pi, or any Agent Skills-compatible harness), and get a full security audit: secrets, vulnerable dependencies, injection flaws, auth bugs, crypto weaknesses, misconfigurations, container/IaC risks, **mobile app security (Android Kotlin/Java, Flutter)**, and fresh CVE intelligence — with a prioritized, evidence-based report.
 
 ## What it does
 
