@@ -11,6 +11,10 @@ static guards against the failure modes actually observed:
   2. body sections (Summary / Detection / Fix / False positives)
   3. cross-references (sibling entry filenames exist; ../../../ skill refs
      resolve from the entries/ directory)
+  4. corpus consistency (KEV TRIAGE LOG rows claiming 'entry' must have
+     their CVE ids present in the entries corpus - catches stranded-branch
+     content: work merged into a stacked branch that never reached main
+     while the log rows did)
   4. Detection grep sanity, per rg/grep command in every bash block:
      - pattern regex compiles (python re; PCRE-only constructs are counted
        as skipped, not failed)
@@ -250,6 +254,19 @@ def main():
                         check_line(line, rel, failures)
                         if PCRE_ONLY.search(line):
                             n_skipped += 1
+    # corpus consistency: log entry-rows vs entries corpus (stranded-branch guard)
+    log_text = (ROOT / "skills" / "cve-research" / "vuln-db" /
+                "kev-triage-log.md").read_text(encoding="utf-8")
+    corpus = "\n".join(f.read_text(encoding="utf-8") for f in files)
+    claimed = set()
+    for line in log_text.splitlines():
+        if "| entry" in line:
+            claimed.update(re.findall(r"CVE-\d{4}-\d{4,7}", line))
+    for cid in sorted(claimed):
+        if cid not in corpus:
+            failures.append(
+                f"log claims entry {cid} but no entry file carries it "
+                f"(stranded branch?)")
     if failures:
         print(f"ENTRY SELFTEST FAILURES ({len(failures)}):")
         for f_ in failures:
