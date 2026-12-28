@@ -132,6 +132,10 @@ def check_entries():
             errors.append(f"{fname}: missing '## Detection' section")
         if "## Fix" not in text:
             errors.append(f"{fname}: missing '## Fix' section")
+        if "## False positives" not in text:
+            errors.append(
+                f"{fname}: missing '## False positives' section (near-misses are "
+                "the precision half of an entry — name the safe shapes)")
 
 
 def main():
