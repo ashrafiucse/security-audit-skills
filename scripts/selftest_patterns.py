@@ -349,6 +349,10 @@ RULES = [
     ("compose-auth-off-published",
      r"(?i)auth[_-]?(enabled|required)\s*[:=]\s*(false|no|off)|disable[_-]?auth|no[_-]?auth",
      "infra-vuln/docker-compose.yml", "OBOT_AUTH_ENABLED=false"),
+    # --- container-iac: host IPC namespace shared by untrusted-code sandbox (infra-vuln, ToB Lean web editor class) ---
+    ("compose-ipc-host-shared",
+     r"(?i)^\s*ipc:\s*[\"']?host[\"']?\s*(#.*)?$",
+     "infra-vuln/docker-compose.yml", "ipc: host"),
     # --- sibling moderation-direction plants (class propagation, 2026-09-23) ---
     ("django-moderation-safe-filter",
      r"\|safe\b",
@@ -915,6 +919,9 @@ MUST_NOT_MATCH = [
      "infra-vuln/hardened-compose.yml"),
     ("compose-published-port-safe",
      r"\"\d+:\d+\"",
+     "infra-vuln/hardened-compose.yml"),
+    ("compose-ipc-host-safe",
+     r"(?i)^\s*ipc:\s*[\"']?host[\"']?",
      "infra-vuln/hardened-compose.yml"),
     ("otp-code-in-response-safe",
      r"json\(\s*\{[^}]*[,:]\s*code\s*[,}]",

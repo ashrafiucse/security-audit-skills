@@ -26,3 +26,12 @@ services:
       - OBOT_AUTH_ENABLED=false         # SEC-11: auth off → every caller is the synthetic admin
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock   # SEC-11 chain: MCP tool runtime reaches host Docker
+
+  # Untrusted-code sandbox runner sharing the host IPC namespace
+  # (Trail-of-Bits Lean web editor class: missing IPC namespace isolation —
+  # one tenant session reads/poisons another's SysV/POSIX IPC objects)
+  sandbox-runner:
+    image: examplecorp/code-runner:1.4.2
+    ipc: host                           # SEC-12: host IPC shared across tenant sessions
+    ports:
+      - "8090:8090"                     # SEC-12 chain: untrusted code reachable from the network
