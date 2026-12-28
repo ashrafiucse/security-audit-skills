@@ -9,3 +9,11 @@ services:
       - OBOT_AUTH_ENABLED=true
     expose:
       - "8080"
+
+  # Safe counterpart of sandbox-runner: private IPC namespace (the docker
+  # default — explicit here to show the intended form); no host port mapping.
+  sandbox-runner:
+    image: examplecorp/code-runner:1.4.2
+    ipc: private
+    expose:
+      - "8090"
