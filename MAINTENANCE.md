@@ -21,7 +21,8 @@ repo effective as new vulnerabilities become public, and for making it
 
 ### Daily (automated, ~zero human time until an issue lands)
 - **06:00 UTC** — `update-kev.yml`: opens a triage issue only for new exploited CVEs not already covered (dedupes against vuln-db entries and open issues). Daily cron, stateless, never commits.
-- **06:15 UTC** — `critical-cve-digest.yml`: opens one digest issue with copy-paste-ready entry drafts for new CRITICAL CVEs (NVD, last 3 days).
+- **06:15 UTC** — `critical-cve-digest.yml`: opens one digest issue with copy-paste-ready entry drafts for new CRITICAL + HIGH CVEs (NVD, last 3 days) — HIGH CVEs from precedent firmware/COTS vendor families are compressed to id-only lines; each candidate carries EPSS exploitation-probability + CISA KEV membership (triage order = KEV first, then EPSS desc).
+- **07:00 UTC Mon** — `watch-ghsa.yml`: weekly digest of HIGH/CRITICAL GitHub Security Advisories across covered ecosystems — GHSA publishes days before NVD propagates.
 - `notify.yml`: when any actionable issue (triage/miss/vuln-db) opens, comments with @ashrafiucse (→ GitHub notification) and optionally pings Slack via the `SLACK_WEBHOOK_URL` secret.
 - Community inputs: `missed-finding` and `vuln-db` issue templates turn user reports into structured triage work.
 - CI (`.github/workflows/ci.yml`) runs validation and self-tests on every push/PR — keep it green.
@@ -32,7 +33,8 @@ Automation inventory:
 |---|---|---|---|
 | `update-kev.yml` | daily 06:00 UTC | deduped KEV triage issue | vuln-db entries for ecosystem items; close infra-only; record every batch in `vuln-db/kev-triage-log.md` |
 | `watch-0days.yml` | weekly Mon 06:30 UTC | in-the-wild 0-day digest issue | entries with repo-detection get vuln-db entries tagged exploited-wild; product-only close live-only + log |
-| `critical-cve-digest.yml` | daily 06:15 UTC | digest issue with drafts | pick items with in-repo detection |
+| `critical-cve-digest.yml` | daily 06:15 UTC | digest issue with drafts (CRITICAL + HIGH, EPSS/KEV-annotated, vendor-filtered) | pick items with in-repo detection |
+| `watch-ghsa.yml` | weekly Mon 07:00 UTC | HIGH/CRITICAL GHSA advisories across covered ecosystems | registry deps close live-only (live OSV covers them); no-coverage/unfixable packages + fingerprint-bearing products become entries |
 | `watch-metasploit.yml` | weekly Mon 06:45 UTC | new CVE-backed exploit-module digest | add 'public Metasploit module' to matching entries' Summary (severity ammo); draft entries if repo-detectable |
 | `notify.yml` | on issue opened | @maintainer mention (+optional Slack) | none |
 | `ci.yml` | push / PR | quality gate | keep green |
@@ -123,8 +125,9 @@ pattern refresh, ½ day quarterly benchmark. Community miss-reports add
 needs no maintenance; vuln-db curation improves quality, not correctness — a
 pause just accumulates open issues, nothing breaks.
 
-Noise knobs if it ever feels heavy: digest cron frequency, severity bar
-(CRITICAL → +HIGH), keyword filter in `critical-cve-digest.yml`.
+Noise knobs if it ever feels heavy: digest cron frequency, keyword filter /
+precedent-vendor list in `critical-cve-digest.yml` (HIGH severity is already
+folded in — widen to MEDIUM only if needed).
 
 Free GitHub protections on this repo (all $0 on public repos): secret scanning
 + push protection (verified active), Discussions (community Q&A lives there
