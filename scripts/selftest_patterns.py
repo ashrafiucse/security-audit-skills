@@ -871,6 +871,22 @@ RULES = [
     ("go-unmarshal-census",
      r"json\.Unmarshal\(",
      "go-vuln-app/handlers/dispatch.go", "json.Unmarshal(c.Request.Body, &req)"),
+    # --- crypto-review: inventory sweep (ToB Cryptogrep 2026-12) ---
+    ("crypto-inventory-census-py",
+     r"from cryptography\.hazmat",
+     "crypto-vuln-app/safe_inventory.py", "from cryptography.hazmat"),
+    ("crypto-inventory-census-js",
+     r"require\(['\"]crypto['\"]\)",
+     "crypto-vuln-app/safe_cipher.js", 'require("crypto")'),
+    ("crypto-handrolled-xor-py",
+     r"\.append\(\s*\w+\s*\^",
+     "crypto-vuln-app/unknown_crypto.py", "out.append(ch ^ key"),
+    ("crypto-handrolled-xor-js",
+     r"charCodeAt\([^)]*\)\s*\^",
+     "crypto-vuln-app/unknown_cipher.js", "charCodeAt(i) ^ VAULT_KEY"),
+    ("crypto-unknown-cipher-identifier",
+     r"def\s+\w*(encrypt|decrypt|cipher|crypt)|function\s+\w*(encrypt|decrypt|cipher)",
+     "crypto-vuln-app/unknown_crypto.py", "def encrypt_credentials"),
 ]
 
 # Raw-vulnerable-form patterns that must have ZERO hits in the safe counter-example files.
@@ -1362,6 +1378,13 @@ MUST_NOT_MATCH = [
     ("go-insecure-transport-safe",
      r"InsecureSkipVerify",
      "go-vuln-app/handlers/safe_client.go"),
+    # crypto inventory sweep: safe counterpart files carry ZERO hand-rolled/XOR forms
+    ("crypto-handrolled-xor-safe-py",
+     r"\.append\(\s*\w+\s*\^|charCodeAt\([^)]*\)\s*\^",
+     "crypto-vuln-app/safe_inventory.py"),
+    ("crypto-handrolled-xor-safe-js",
+     r"charCodeAt\([^)]*\)\s*\^|fromCharCode\([^)]*\)",
+     "crypto-vuln-app/safe_cipher.js"),
 ]
 
 # Multi-line rules: matched against the WHOLE FILE (python re, [\s\S] spans lines) —

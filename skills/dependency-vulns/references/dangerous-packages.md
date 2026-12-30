@@ -42,6 +42,7 @@ with zero network and zero advisories:
 | `node-ipc` | 11.x ("protestware") | wiped/overwrote files on Russia-locale systems |
 | `cross-env` | 7.0.x (2019, one release) | env exfiltration |
 | `arrayref` (crates.io) | 0.3.10 (the ONLY affected version — GHSA-jvc2-9prg-ffvc: a malicious build-time dependency shipped in that release; no patched release at disclosure) | build-script supply-chain compromise — audit `build.rs` if vendored; never build 0.3.10 from source |
+| MCPHub Desktop (Tauri app, not a registry package) | through 26.11.25 (CVE-2026-161333: the Tauri updater PRIVATE signing key `src-tauri/updater/mcphub.key` is committed in the public repo) | update-channel compromise: anyone with repo read access can sign malicious updates existing installs will accept — treat installed builds ≤26.11.25 as untrusted, re-key the updater, and force a verified update path |
 
 ```bash
 rg -n '"(event-stream|ua-parser-js|eslint-scope|coa|rc|node-ipc|cross-env)"\s*:\s*"[^"]*"' package*.json package-lock.json 2>/dev/null
