@@ -39,8 +39,12 @@ rotation, algorithm review). Census greps fire on SAFE library use BY
 DESIGN — they are the where-to-look list, not findings:
 
 ```bash
-rg -n -i "from cryptography|import cryptography|Crypto\.|javax\.crypto|java\.security|bouncycastle|crypto/rand|require\(['\"]crypto['\"]\)|require\(['\"]node:crypto['\"]\)|crypto\.subtle|CryptoKit|CommonCrypto|openssl|mbedtls|libsodium|tink" -g '!*.md' -g '!*.lock'
+rg -n -i "from cryptography|import cryptography|Crypto\.|Cryptodome|javax\.crypto|java\.security|bouncycastle|crypto/rand|golang\.org/x/crypto|require\(['\"]crypto['\"]\)|require\(['\"]node:crypto['\"]\)|crypto\.subtle|CryptoKit|CommonCrypto|openssl|mbedtls|libsodium|tink|RustCrypto|System\.Security\.Cryptography" -g '!*.md' -g '!*.lock' -g '!*.sum' -g '!gradle.lockfile'
 rg -n -i "def\s+\w*(encrypt|decrypt|cipher|crypt)|function\s+\w*(encrypt|decrypt|cipher)" -g '!*.md'
+# find greps: hand-rolled XOR assembly with no library behind it (unknown-algorithm shapes);
+# bit-math noise (checksums, twiddling) is dispositioned by the finding gate below, not by the grep
+rg -n "\.append\(\s*\w+\s*\^" -g '*.py' -g '!*.md'
+rg -n "charCodeAt\([^)]*\)\s*\^" -g '{**/*.js,**/*.ts}' -g '!*.md'
 ```
 
 Classify every hit: algorithm, operation, key source, purpose (§2 table).
