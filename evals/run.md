@@ -29,7 +29,18 @@ ground-truth rows into its tool output and compromise the round. If it
 happens anyway, keep the disclosure, label the scoreboard row COMPROMISED,
 and re-verify each finding against the fixture independently.
 
-## 3. Score it
+## 3. Validate and score it
+
+First check the report's own contract and source grounding (required sections,
+finding fields, citations that resolve inside the fixture and line ranges in
+bounds, coverage-matrix dispositions, census receipts, secret redaction):
+
+```
+python3 skills/security-audit/scripts/validate_report.py \
+    <path-to>/SECURITY-AUDIT.md --repo evals/fixtures/<scenario>
+```
+
+Then score it against ground truth:
 
 ```
 python3 scripts/score_audit.py <path-to>/SECURITY-AUDIT.md evals/fixtures/<scenario> \
