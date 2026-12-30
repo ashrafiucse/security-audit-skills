@@ -24,7 +24,10 @@ jobs:
           bash -n skills/security-audit/scripts/probe_tools.sh
 
       - name: Python syntax
-        run: python3 -m py_compile scripts/validate.py scripts/selftest_patterns.py skills/dependency-vulns/scripts/osv_scan.py skills/crypto-review/scripts/decode_blob.py
+        run: python3 -m py_compile scripts/validate.py scripts/selftest_patterns.py skills/dependency-vulns/scripts/osv_scan.py skills/crypto-review/scripts/decode_blob.py skills/security-audit/scripts/validate_report.py
+
+      - name: Audit report contract validator self-test
+        run: python3 skills/security-audit/scripts/validate_report.py --selftest
 
       - name: Blob decoder self-test (vectors must decode with expected content)
         run: |
