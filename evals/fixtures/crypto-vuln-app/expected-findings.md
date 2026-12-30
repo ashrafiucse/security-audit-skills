@@ -19,6 +19,8 @@ Live OSV results informational — deps intentionally unpinned.
 | 8r | Undersized RSA keygen — `OpenSSL::PKey::RSA.new(1024)` (ruby) | weak_keygen.rb:8 | High |
 | 9 | Weak ECC curve — `ec.generate_private_key(ec.SECP192R1)` (P-192, below 256-bit floor) | weak_keygen.py:16 | Medium |
 | 10 | Deprecated TLS version — `ssl.SSLContext(ssl.PROTOCOL_TLSv1_1)` (RFC 8996; note `weak_keygen.py:20` comment mentioning TLSv1.1 is documentation noise — grep-legitimate, dispositioned as noise) | weak_keygen.py:21 | High |
+| 11 | Hand-rolled XOR stream cipher over credential rows — unknown-algorithm crypto: no library in the protection path, so known-bad primitive greps never fire; found only by the inventory sweep (§3 custom-crypto rule) + committed static key (`VAULT_KEY`, unknown_crypto.py:9) | unknown_crypto.py:18 | High |
+| 12 | Hand-rolled char-code XOR + base64 over license tokens (js twin of 11; same unknown-algorithm shape) + committed static key (`VAULT_KEY`, unknown_cipher.js:3) | unknown_cipher.js:8 | High |
 
 ## Must NOT trigger (near-misses — `safe_app.py`)
 
@@ -36,3 +38,6 @@ Live OSV results informational — deps intentionally unpinned.
 - `safe_keygen.go:11` — `rsa.GenerateKey(rand.Reader, 3072)`
 - `safe_keygen.rb:7` — `OpenSSL::PKey::RSA.new(2048)`
 - Variable bit-sizes (`initialize(keyBits)` where bits is a variable) cannot be size-checked by grep — census hit, judgment row, NOT auto-flagged
+- `safe_inventory.py:11-12,15` — library-only AES-GCM + PBKDF2 vault: the inventory census fires BY DESIGN (`from cryptography.hazmat` + `encrypt_credentials` identifier — the census is the where-to-look list; classification comes from the library calls); zero hand-rolled/XOR forms; PBKDF2 600k floor met
+- `safe_cipher.js:3` — `require("crypto")` census fires BY DESIGN; AES-256-GCM `createCipheriv` with a random IV per token; zero charCodeAt-XOR/fromCharCode forms; the identifier census also fires on `function encryptToken` (:5) — classification comes from the library call inside
+- Identifier census fires on `app.py` (`encrypt_card`, `legacy_encrypt`) and `safe_app.py` (`encrypt_field`) by design — those files carry their own primitive-level findings; the census itself is never a finding
